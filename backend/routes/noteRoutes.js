@@ -1,7 +1,10 @@
+
 const express=require("express");
 const route=express.Router();
 const authMiddleware=require("../middleware/authMiddleware");
 const Notes=require("../models/Note");
+const Flashcard = require('../models/Flashcard');
+const { generateCards } = require('../services/flashcardAI');
 const Topic = require("../models/Topic");
 route.post("/",authMiddleware,async(req,res)=>{
     try{
@@ -43,4 +46,28 @@ route.delete("/:id",authMiddleware,async(req,res)=>{
           return res.status(500).json({message:err.message});
     }
 })
+route.post('/:id/flashcards', authMiddleware, async (req, res) => {
+  try {
+    const note = await Notes.findOne({ _id: req.params.id, user: req.userId });
+    if (!note) {
+      return res.status(404).json({ message: 'note not found' });
+    }
+
+    
+    const cards = await generateCards(note.content);
+
+    const docs = cards.map((c) => ({
+      question: c.question,
+      answer: c.answer,
+      note: note._id,
+      topic: note.topic,
+      user: req.userId,
+    }));
+
+    const saved = await Flashcard.insertMany(docs);
+    return res.status(201).json({ message: 'flashcards created', flashcards: saved });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
 module.exports=route;
