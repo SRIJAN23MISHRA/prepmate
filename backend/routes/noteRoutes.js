@@ -54,7 +54,13 @@ route.post('/:id/flashcards', authMiddleware, async (req, res) => {
     }
 
     
-    const cards = await generateCards(note.content);
+   let cards;
+try {
+  cards = await generateCards(note.content);
+} catch (aiErr) {
+  console.log("AI failed:", aiErr.message);
+  return res.status(503).json({ message: "The AI is busy right now. Please try again in a minute." });
+}
 
     const docs = cards.map((c) => ({
       question: c.question,
@@ -63,7 +69,7 @@ route.post('/:id/flashcards', authMiddleware, async (req, res) => {
       topic: note.topic,
       user: req.userId,
     }));
-
+    await Flashcard.deleteMany({ note: note._id, user: req.userId }); 
     const saved = await Flashcard.insertMany(docs);
     return res.status(201).json({ message: 'flashcards created', flashcards: saved });
   } catch (err) {
