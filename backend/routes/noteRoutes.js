@@ -76,4 +76,15 @@ try {
     return res.status(500).json({ message: err.message });
   }
 });
+route.get('/:id/flashcards', authMiddleware, async (req, res) => {
+  try {
+    const flashcards = await Flashcard.find({
+      note: req.params.id,
+      user: req.userId,
+    });
+    return res.status(200).json({ flashcards });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
 module.exports=route;
