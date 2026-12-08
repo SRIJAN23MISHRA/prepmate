@@ -9,7 +9,20 @@ function Notes(){
     const[content,setContent]=useState("");
     const {accessToken}=useContext(AuthContext);
     const[topicId,setTopic]=useState("");
-
+    const [generatingId, setGeneratingId] = useState(null);
+const [aiMessage, setAiMessage] = useState("");
+const handleGenerate = async (id) => {
+  setGeneratingId(id);
+  setAiMessage("");
+  try {
+    const response = await axios.post(`/api/notes/${id}/flashcards`, null, { headers: { Authorization: `Bearer ${accessToken}` } });
+    console.log(response.data.flashcards);
+  } catch (err) {
+    setAiMessage(err.response?.data?.message || "Something went wrong");
+  } finally {
+    setGeneratingId(null);
+  }
+};
     useEffect(()=>{
        const getNotes=async()=>{
         try{
@@ -56,6 +69,9 @@ return <>
      <div key={n._id}>
         <p><strong>{n.title}</strong></p>
         <p>{n.content}</p>
+        <button onClick={() => handleGenerate(n._id)} disabled={generatingId === n._id}>
+      {generatingId === n._id ? "Generating..." : "Generate flashcards"}
+    </button>
      <button onClick={()=>handleDelete(n._id)}>Delete</button>
      </div>
      )}
@@ -74,6 +90,7 @@ return <>
 </select>
  
  <button type="submit">Add note</button>
+ {aiMessage && <p>{aiMessage}</p>}
  </form>
  
 </div>
